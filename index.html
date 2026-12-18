@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>멀티플레이 테스트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f2a2e;--panel:#163a3f;--ink:#eaf6f2;--mute:#9fc4bd;--acc:#ffd166;--hot:#ef476f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
+button,input{font:inherit;font-size:16px}
+button{min-height:44px;border:0;border-radius:10px;padding:0 16px;cursor:pointer;font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input{min-height:44px;border-radius:10px;border:2px solid #2d5a60;background:#0b2023;color:var(--ink);padding:0 12px}
+header{max-width:1240px;margin:0 auto;padding:18px 16px 8px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;color:var(--acc)}
+.me{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.me label{font-size:14px;color:var(--mute)}
+#nick{width:9em}
+#status{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px}
+#dot{width:10px;height:10px;border-radius:50%;background:#777}
+main{max-width:1240px;margin:0 auto;padding:8px 16px 24px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+.arena{position:relative;background:#06393f;border:4px solid #2a6b6f;border-radius:18px;overflow:hidden;aspect-ratio:4/3;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:#cfe9e3;background:#0008;padding:4px 10px;border-radius:8px}
+aside{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border-radius:16px;padding:16px}
+.card h2{margin:0 0 8px;font-size:17px}
+#count{font-size:56px;line-height:1;color:var(--acc)}
+#tap{background:var(--hot);color:#fff;width:100%;margin-top:10px}
+#cnote{font-size:13px;color:var(--mute);margin:8px 0 0}
+#plist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+#plist li{font-size:14px;padding:4px 10px;border-radius:999px;background:#0b2023}
+#log{height:180px;overflow-y:auto;font-size:15px;display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+#log b{color:var(--acc)}
+#log .sys{color:var(--mute);font-size:13px}
+#chatf{display:flex;gap:8px}#msg{flex:1}
+#send{background:var(--acc);color:#222}
+</style>
+</head>
+<body>
+<header>
+  <h1>멀티플레이 테스트</h1>
+  <div class="me">
+    <label for="nick">닉네임</label><input id="nick" maxlength="10" autocomplete="off">
+    <div id="status"><span id="dot"></span><span id="stxt">연결 중…</span></div>
+  </div>
+</header>
+<main>
+  <div class="arena" id="arena"><canvas id="cv"></canvas><div class="hint">방향키·WASD 또는 화면을 탭해서 이동</div></div>
+  <aside>
+    <div class="card"><h2>지금 접속 중</h2><ul id="plist"></ul></div>
+    <div class="card">
+      <h2>공용 버튼 (저장 테스트)</h2>
+      <div class="big" id="count">–</div>
+      <button id="tap" disabled>누르기 +1</button>
+      <p id="cnote">불러오는 중…</p>
+    </div>
+    <div class="card">
+      <h2>채팅</h2>
+      <div id="log"></div>
+      <form id="chatf"><input id="msg" maxlength="200" placeholder="메시지" autocomplete="off"><button id="send">보내기</button></form>
+    </div>
+  </aside>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, set, update, onValue, onChildAdded, push, query, limitToLast,
+         onDisconnect, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// ===== Firebase 설정 (인혁님 프로젝트) =====
+const firebaseConfig = {
+  apiKey: "AIzaSyDHQA1oJPhBO7920XlxQXjQWO1QnNZNljA",
+  authDomain: "wol-lu0830-65293.firebaseapp.com",
+  databaseURL: "https://wol-lu0830-65293-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "wol-lu0830-65293",
+  storageBucket: "wol-lu0830-65293.firebasestorage.app",
+  messagingSenderId: "305064987645",
+  appId: "1:305064987645:web:edaa4c44338cc232f76794"
+};
+const db = getDatabase(initializeApp(firebaseConfig));
+
+const $ = i => document.getElementById(i);
+const cv = $('cv'), ctx = cv.getContext('2d'), arena = $('arena');
+const COLORS = ['#ffd166','#ef476f','#06d6a0','#118ab2','#f78c6b','#c77dff','#90e0ef','#b5e48c'];
+const okColor = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+const clamp = v => Math.min(1, Math.max(0, +v || 0));
+const clip = (s, n) => String(s ?? '').slice(0, n);
+
+// 내 정보
+let myId; try { myId = sessionStorage.getItem('mp-id'); } catch(e) {}
+if (!myId) { myId = Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('mp-id', myId); } catch(e) {} }
+let nick = ''; try { nick = localStorage.getItem('mp-nick') || ''; } catch(e) {}
+if (!nick) nick = '플레이어' + Math.floor(Math.random()*900 + 100);
+$('nick').value = nick;
+const col = COLORS[Math.floor(Math.random()*COLORS.length)];
+const me = { x: .2 + Math.random()*.6, y: .2 + Math.random()*.6 };
+const myRef = ref(db, 'players/' + myId);
+
+// 접속 상태 + 나가면 자동 삭제
+onValue(ref(db, '.info/connected'), s => {
+  const ok = s.val() === true;
+  $('dot').style.background = ok ? '#06d6a0' : '#ef476f';
+  $('stxt').textContent = ok ? '연결됨' : '연결 중…';
+  if (ok) {
+    onDisconnect(myRef).remove();
+    set(myRef, { x: me.x, y: me.y, n: nick, c: col, t: serverTimestamp() });
+  }
+});
+
+// 다른 플레이어
+let others = {};             // id -> {x,y,n,c, dx,dy(화면에 그리는 위치)}
+let known = null;
+onValue(ref(db, 'players'), s => {
+  const v = s.val() || {}, next = {};
+  for (const [id, p] of Object.entries(v)) {
+    if (id === myId || !p) continue;
+    const old = others[id];
+    next[id] = { x: clamp(p.x), y: clamp(p.y), n: clip(p.n, 10), c: okColor(p.c) ? p.c : '#ccc',
+                 dx: old ? old.dx : clamp(p.x), dy: old ? old.dy : clamp(p.y) };
+  }
+  if (known) {
+    for (const id in next) if (!known[id]) sys(next[id].n + ' 님이 들어왔어요');
+    for (const id in known) if (!next[id]) sys(known[id].n + ' 님이 나갔어요');
+  }
+  known = next; others = next;
+  renderPeers();
+});
+
+function renderPeers() {
+  const ul = $('plist'); ul.textContent = '';
+  const list = [{ n: nick + ' (나)', c: col }, ...Object.values(others)];
+  for (const p of list) {
+    const li = document.createElement('li');
+    li.textContent = p.n; li.style.borderLeft = '6px solid ' + p.c; ul.append(li);
+  }
+}
+
+// 그리기
+function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width*d; cv.height = r.height*d; ctx.setTransform(d,0,0,d,0,0); }
+new ResizeObserver(size).observe(cv);
+
+function blob(x, y, c, name, mine) {
+  const w = cv.clientWidth, h = cv.clientHeight, px = x*w, py = y*h, r = Math.max(14, w*.028);
+  ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(px, py + r*.9, r*.9, r*.3, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = c; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
+  if (mine) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); }
+  ctx.fillStyle = '#102'; ctx.beginPath(); ctx.arc(px - r*.35, py - r*.15, r*.14, 0, 7); ctx.arc(px + r*.35, py - r*.15, r*.14, 0, 7); ctx.fill();
+  ctx.font = '700 14px "Noto Sans KR",sans-serif'; ctx.textAlign = 'center';
+  const label = name + (mine ? ' (나)' : '');
+  ctx.lineWidth = 4; ctx.strokeStyle = '#000a'; ctx.strokeText(label, px, py - r - 8);
+  ctx.fillStyle = '#fff'; ctx.fillText(label, px, py - r - 8);
+}
+function draw() {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  ctx.fillStyle = '#06393f'; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#0c4a50'; ctx.lineWidth = 1;
+  for (let i = 1; i < 12; i++) { ctx.beginPath(); ctx.moveTo(w*i/12, 0); ctx.lineTo(w*i/12, h); ctx.stroke(); }
+  for (let i = 1; i < 9; i++) { ctx.beginPath(); ctx.moveTo(0, h*i/9); ctx.lineTo(w, h*i/9); ctx.stroke(); }
+  for (const p of Object.values(others)) {
+    p.dx += (p.x - p.dx) * .2; p.dy += (p.y - p.dy) * .2;   // 부드럽게 따라가기
+    blob(p.dx, p.dy, p.c, p.n, false);
+  }
+  blob(me.x, me.y, col, nick, true);
+}
+
+// 이동
+let keys = {}, target = null, last = performance.now(), dirty = true, lastSent = 0;
+function tick(t) {
+  const dt = Math.min(.05, (t - last)/1000); last = t;
+  let dx = (keys.ArrowRight||keys.d?1:0) - (keys.ArrowLeft||keys.a?1:0);
+  let dy = (keys.ArrowDown||keys.s?1:0) - (keys.ArrowUp||keys.w?1:0);
+  if (dx || dy) target = null;
+  if (target) { dx = target.x - me.x; dy = target.y - me.y; if (Math.hypot(dx, dy) < .01) { target = null; dx = dy = 0; } }
+  const m = Math.hypot(dx, dy);
+  if (m) { me.x = clamp(me.x + dx/m*.35*dt); me.y = clamp(me.y + dy/m*.35*dt); dirty = true; }
+  if (dirty && t - lastSent > 80) {           // 1초에 최대 약 12번 전송
+    update(myRef, { x: +me.x.toFixed(4), y: +me.y.toFixed(4), n: nick, c: col }).catch(()=>{});
+    dirty = false; lastSent = t;
+  }
+  draw(); requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+const keyName = e => e.key.length === 1 ? e.key.toLowerCase() : e.key;
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; const k = keyName(e); if (/^(Arrow|[wasd]$)/.test(k)) { keys[k] = 1; e.preventDefault(); } });
+addEventListener('keyup', e => { keys[keyName(e)] = 0; });
+addEventListener('blur', () => { keys = {}; });
+arena.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); target = { x: (e.clientX - r.left)/r.width, y: (e.clientY - r.top)/r.height }; });
+
+$('nick').addEventListener('change', () => {
+  nick = clip($('nick').value.trim(), 10) || nick; $('nick').value = nick;
+  try { localStorage.setItem('mp-nick', nick); } catch(e) {}
+  dirty = true; renderPeers();
+});
+
+// 채팅 (최근 30개만 보여줌)
+function sys(t) { const d = document.createElement('div'); d.className = 'sys'; d.textContent = t; $('log').append(d); $('log').scrollTop = 1e9; }
+function line(n, t) { const d = document.createElement('div'), b = document.createElement('b'); b.textContent = clip(n, 10) + ': '; d.append(b, clip(t, 200)); $('log').append(d); $('log').scrollTop = 1e9; }
+onChildAdded(query(ref(db, 'chat'), limitToLast(30)), s => { const v = s.val() || {}; line(v.n, v.t); });
+$('chatf').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = $('msg').value.trim(); if (!t) return;
+  push(ref(db, 'chat'), { n: nick, t: clip(t, 200), ts: serverTimestamp() })
+    .then(() => { $('msg').value = ''; })
+    .catch(() => sys('보내기 실패 (데이터베이스 규칙을 확인해 주세요)'));
+});
+
+// 공용 버튼 (저장 테스트)
+onValue(ref(db, 'counter'), s => {
+  const v = s.val() || {};
+  $('count').textContent = typeof v.n === 'number' ? v.n : 0;
+  $('tap').disabled = false;
+  $('cnote').textContent = v.by ? '마지막으로 누른 사람: ' + clip(v.by, 10) : '아직 아무도 안 눌렀어요. 페이지를 닫았다 열어도 숫자가 남아요.';
+}, () => { $('cnote').textContent = '저장소를 읽지 못했어요 (데이터베이스 규칙을 확인해 주세요).'; });
+$('tap').addEventListener('click', () => {
+  runTransaction(ref(db, 'counter'), v => ({ n: ((v && v.n) || 0) + 1, by: nick }))
+    .catch(() => { $('cnote').textContent = '저장 실패 (데이터베이스 규칙을 확인해 주세요).'; });
+});
+
+renderPeers();
+</script>
+</body>
+</html>
