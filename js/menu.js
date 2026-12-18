@@ -1,9 +1,9 @@
 // ===== 우측 상단 아이콘 (옵션, 언어) =====
 // 아이콘 그림 바꾸기: images/icons/option.svg, language.svg 파일을 같은 이름으로 덮어쓰면 끝
 // (png를 쓰고 싶으면 index.html의 src="...svg" 부분만 .png로 바꾸기)
-import { S } from './state.js?v=202612181437';
-import { $ } from './util.js?v=202612181437';
-import { openWithdraw, setupWithdraw } from './account.js?v=202612181437';
+import { S } from './state.js?v=202612181455';
+import { $ } from './util.js?v=202612181455';
+import { openWithdraw, setupWithdraw } from './account.js?v=202612181455';
 
 // 잠깐 떴다 사라지는 안내 문구
 export function toast(text) {

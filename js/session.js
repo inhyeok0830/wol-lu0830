@@ -1,8 +1,8 @@
 // ===== 접속 관리 =====
 // 한 계정은 한 곳에서만: 마지막으로 들어온 탭/기기가 이기고, 이전 곳은 끊김
-import { db, ref, set, remove, onValue, onDisconnect, serverTimestamp } from './firebase.js?v=202612181437';
-import { S } from './state.js?v=202612181437';
-import { $ } from './util.js?v=202612181437';
+import { db, ref, set, remove, onValue, onDisconnect, serverTimestamp } from './firebase.js?v=202612181455';
+import { S } from './state.js?v=202612181455';
+import { $ } from './util.js?v=202612181455';
 
 // 내 캐릭터를 서버에 올리기 (창을 닫으면 자동으로 지워지게 예약)
 export function putMe() {

@@ -1,10 +1,10 @@
 // ===== 인벤토리 (4 x 4 = 16칸) =====
 // 열기/닫기: E 키, 맵 오른쪽 아래 가방 버튼, ✕ 버튼, Esc
 // 옮기기: 칸 하나를 누르고 → 다른 칸을 누르면 자리 바꿈 (같은 아이템이면 합쳐짐)
-import { db, ref, get, set, update, onValue } from './firebase.js?v=202612181437';
-import { S } from './state.js?v=202612181437';
-import { $ } from './util.js?v=202612181437';
-import { ITEMS, STARTER } from './items.js?v=202612181437';
+import { db, ref, get, set, update, onValue } from './firebase.js?v=202612181455';
+import { S } from './state.js?v=202612181455';
+import { $ } from './util.js?v=202612181455';
+import { ITEMS, STARTER } from './items.js?v=202612181455';
 
 export const SIZE = 16;
 let slots = Array(SIZE).fill(null);   // 각 칸: null 또는 { id, n }

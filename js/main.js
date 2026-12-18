@@ -1,15 +1,15 @@
 // ===== 시작점: 각 파일을 순서대로 연결 =====
-import { db, ref, get } from './firebase.js?v=202612181437';
-import { S } from './state.js?v=202612181437';
-import { $, clip } from './util.js?v=202612181437';
-import { setupLogin, logout } from './login.js?v=202612181437';
-import { watchSession, takeSession, leave } from './session.js?v=202612181437';
-import { startGameLoop } from './game.js?v=202612181437';
-import { watchPlayers } from './players.js?v=202612181437';
-import { startChat } from './chat.js?v=202612181437';
-import { startCounter } from './counter.js?v=202612181437';
-import { setupMenu } from './menu.js?v=202612181437';
-import { setupInventory, loadInventory } from './inventory.js?v=202612181437';
+import { db, ref, get } from './firebase.js?v=202612181455';
+import { S } from './state.js?v=202612181455';
+import { $, clip } from './util.js?v=202612181455';
+import { setupLogin, logout } from './login.js?v=202612181455';
+import { watchSession, takeSession, leave } from './session.js?v=202612181455';
+import { startGameLoop } from './game.js?v=202612181455';
+import { watchPlayers } from './players.js?v=202612181455';
+import { startChat } from './chat.js?v=202612181455';
+import { startCounter } from './counter.js?v=202612181455';
+import { setupMenu } from './menu.js?v=202612181455';
+import { setupInventory, loadInventory } from './inventory.js?v=202612181455';
 
 startGameLoop();   // 로그인 전에도 맵은 그려둠
 setupMenu();       // 우측 상단 아이콘

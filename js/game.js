@@ -1,7 +1,7 @@
 // ===== 게임 화면: 그리기, 말풍선, 이동 =====
-import { db, ref, update } from './firebase.js?v=202612181437';
-import { S } from './state.js?v=202612181437';
-import { $, clamp, clip } from './util.js?v=202612181437';
+import { db, ref, update } from './firebase.js?v=202612181455';
+import { S } from './state.js?v=202612181455';
+import { $, clamp, clip } from './util.js?v=202612181455';
 
 const cv = $('cv'), ctx = cv.getContext('2d'), arena = $('arena');
 
@@ -28,10 +28,32 @@ function size() {
 }
 new ResizeObserver(size).observe(cv);
 
+// ---------- 맵 크기와 카메라 ----------
+// 위치는 맵 전체를 0~1로 놓고 저장함. 화면에는 그중 일부(VIEW)만 보이고, 캐릭터를 따라 움직임
+const WORLD = 2;          // ← 맵 크기 = 화면 몇 개만큼 (2면 가로세로 각각 2배). 바꿔도 저장 데이터는 그대로 씀
+const VIEW = 1 / WORLD;   // 화면에 보이는 맵 비율
+const EDGE = .3;          // 캐릭터가 화면 가장자리 30% 안으로 가면 화면이 따라감
+const cam = { x: 0, y: 0, ready: false };   // 화면 왼쪽 위가 맵의 어디인지
+const sx = x => (x - cam.x) / VIEW * cv.clientWidth;    // 맵 좌표 → 화면 좌표
+const sy = y => (y - cam.y) / VIEW * cv.clientHeight;
+
+function updateCam() {
+  const lim = v => Math.min(1 - VIEW, Math.max(0, v));
+  if (!cam.ready) {                                     // 처음엔 내 캐릭터를 가운데로
+    cam.x = lim(S.me.x - VIEW / 2); cam.y = lim(S.me.y - VIEW / 2); cam.ready = true; return;
+  }
+  const lo = EDGE * VIEW, hi = (1 - EDGE) * VIEW;
+  if (S.me.x - cam.x < lo) cam.x = S.me.x - lo; else if (S.me.x - cam.x > hi) cam.x = S.me.x - hi;
+  if (S.me.y - cam.y < lo) cam.y = S.me.y - lo; else if (S.me.y - cam.y > hi) cam.y = S.me.y - hi;
+  cam.x = lim(cam.x); cam.y = lim(cam.y);
+}
+
 // ---------- 캐릭터 ----------
-const RADIUS = .032;     // 캐릭터 반지름 (맵 크기 대비). 그리기와 충돌에 같이 씀
+const RADIUS = .032 * VIEW;   // 캐릭터 반지름 (맵 전체 대비). 그리기와 충돌에 같이 씀
+const inMap = v => Math.min(1 - RADIUS, Math.max(RADIUS, v));   // 맵 끝에서 몸이 잘리지 않게
 function blob(x, y, c, name, mine) {
-  const w = cv.clientWidth, h = cv.clientHeight, px = x * w, py = y * h, r = Math.max(8, w * RADIUS);
+  const w = cv.clientWidth, h = cv.clientHeight, px = sx(x), py = sy(y), r = Math.max(8, w * RADIUS / VIEW);
+  if (px < -60 || py < -60 || px > w + 60 || py > h + 60) return;   // 화면 밖이면 안 그림
   ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(px, py + r * .9, r * .9, r * .3, 0, 0, 7); ctx.fill();   // 그림자
   ctx.fillStyle = c; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();                                        // 몸
   if (mine) { ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.stroke(); }                                          // 내 캐릭터 테두리
@@ -69,18 +91,20 @@ function wrap(text, maxW) {
 }
 
 function bubble(x, y, b, now) {
-  const w = cv.clientWidth, h = cv.clientHeight, r = Math.max(8, w * RADIUS);
+  const w = cv.clientWidth, h = cv.clientHeight, r = Math.max(8, w * RADIUS / VIEW);
   const left = b.until - now; if (left <= 0) return false;   // 시간 끝나면 false
+  const px = sx(x), py = sy(y);
+  if (px < -60 || py < -60 || px > w + 60 || py > h + 60) return true;   // 화면 밖이면 안 그림 (시간은 계속 흐름)
   ctx.save();
   ctx.globalAlpha = Math.min(1, left / 400);                 // 사라질 때 살짝 흐려짐
   ctx.font = '500 14px "Noto Sans KR",sans-serif'; ctx.textAlign = 'center';
   const lines = wrap(b.text, Math.min(170, w * .45)), lh = 18, pad = 8;
   const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + pad * 2;
   const bh = lines.length * lh + pad * 2 - 4;
-  let cx = x * w, top = y * h - r - 28 - bh;                 // 이름표 위
+  let cx = px, top = py - r - 28 - bh;                 // 이름표 위
   cx = Math.min(w - bw / 2 - 4, Math.max(bw / 2 + 4, cx));   // 화면 밖으로 안 나가게
   if (top < 4) top = 4;
-  const tx = Math.min(cx + bw / 2 - 12, Math.max(cx - bw / 2 + 12, x * w));   // 꼬리 위치
+  const tx = Math.min(cx + bw / 2 - 12, Math.max(cx - bw / 2 + 12, px));   // 꼬리 위치
   ctx.fillStyle = C.ink; ctx.strokeStyle = '#0003'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.roundRect(cx - bw / 2, top, bw, bh, 10); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(tx - 6, top + bh - 1); ctx.lineTo(tx, top + bh + 7); ctx.lineTo(tx + 6, top + bh - 1); ctx.fill();
@@ -94,16 +118,24 @@ function bubble(x, y, b, now) {
 function draw() {
   const w = cv.clientWidth, h = cv.clientHeight, now = performance.now();
   // 바닥 + 격자
+  if (S.active) updateCam();
   if (bgReady) {
-    // 배경 그림을 맵에 꽉 차게 (비율 유지, 남는 부분은 잘림)
-    const s = Math.max(w / bgImg.width, h / bgImg.height), iw = bgImg.width * s, ih = bgImg.height * s;
-    ctx.drawImage(bgImg, (w - iw) / 2, (h - ih) / 2, iw, ih);
+    // 배경 그림을 화면 한 칸 크기로 맵 전체에 이어 붙임
+    for (let i = 0; i < WORLD; i++) for (let j = 0; j < WORLD; j++) {
+      const x0 = sx(i * VIEW), y0 = sy(j * VIEW);
+      if (x0 > w || y0 > h || x0 + w < 0 || y0 + h < 0) continue;
+      const s = Math.max(w / bgImg.width, h / bgImg.height);
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w + 1, h + 1); ctx.clip();
+      ctx.drawImage(bgImg, x0 + (w - bgImg.width * s) / 2, y0 + (h - bgImg.height * s) / 2, bgImg.width * s, bgImg.height * s);
+      ctx.restore();
+    }
   } else {
-    // 그림이 없거나 아직 로딩 중이면 단색 바닥 + 격자
+    // 그림이 없거나 아직 로딩 중이면 단색 바닥 + 격자 (격자도 맵과 같이 움직임)
     ctx.fillStyle = C.floor; ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
-    for (let i = 1; i < 12; i++) { ctx.beginPath(); ctx.moveTo(w * i / 12, 0); ctx.lineTo(w * i / 12, h); ctx.stroke(); }
-    for (let i = 1; i < 9; i++) { ctx.beginPath(); ctx.moveTo(0, h * i / 9); ctx.lineTo(w, h * i / 9); ctx.stroke(); }
+    const n = 12 * WORLD;
+    for (let i = 1; i < n; i++) { const X = sx(i / n); if (X > 0 && X < w) { ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, h); ctx.stroke(); } }
+    for (let i = 1; i < n; i++) { const Y = sy(i / n); if (Y > 0 && Y < h) { ctx.beginPath(); ctx.moveTo(0, Y); ctx.lineTo(w, Y); ctx.stroke(); } }
   }
   // 캐릭터
   for (const p of Object.values(S.others)) {
@@ -117,7 +149,7 @@ function draw() {
 }
 
 // ---------- 이동 ----------
-const SPEED = .35;       // 1초에 맵의 35%만큼 이동
+const SPEED = .35 * VIEW; // 1초에 화면 폭의 35%만큼 이동
 const PUSH_RATE = .3;    // 밀거나 밀릴 때 속도 = 평소의 30%
 const MIN_DIST = RADIUS * 2;        // 캐릭터끼리 이보다 가까우면 겹친 것
 const HARD_DIST = MIN_DIST * .6;    // 밀어도 이 이상은 파고들 수 없음
@@ -132,7 +164,7 @@ function tick(t) {
   if (dx || dy) target = null;                      // 키보드를 쓰면 클릭 목적지는 취소
   if (target) {
     dx = target.x - S.me.x; dy = target.y - S.me.y;
-    if (Math.hypot(dx, dy) < .01) { target = null; dx = dy = 0; }
+    if (Math.hypot(dx, dy) < .01 * VIEW) { target = null; dx = dy = 0; }
   }
   const m = Math.hypot(dx, dy);
   if (S.active) {
@@ -145,7 +177,7 @@ function tick(t) {
       const ux = dx / m, uy = dy / m;
       const ahead = Object.entries(S.others).filter(([, p]) => {
         const ox = p.x - S.me.x, oy = p.y - S.me.y;
-        return Math.hypot(ox, oy) < MIN_DIST + .004 && ox * ux + oy * uy > 0;   // 붙어 있고 그쪽으로 가는 중
+        return Math.hypot(ox, oy) < MIN_DIST + .004 * VIEW && ox * ux + oy * uy > 0;   // 붙어 있고 그쪽으로 가는 중
       });
       const v = SPEED * (ahead.length ? PUSH_RATE : 1) * dt;
       nx += ux * v; ny += uy * v;
@@ -155,7 +187,7 @@ function tick(t) {
         let ox = p.x - nx, oy = p.y - ny, d = Math.hypot(ox, oy);
         if (d >= MIN_DIST) continue;
         if (d < 1e-6) { ox = ux; oy = uy; d = 1; }
-        p.x = clamp(nx + ox / d * MIN_DIST); p.y = clamp(ny + oy / d * MIN_DIST);
+        p.x = inMap(nx + ox / d * MIN_DIST); p.y = inMap(ny + oy / d * MIN_DIST);
         pushed[id] = { x: +p.x.toFixed(4), y: +p.y.toFixed(4) };
       }
     }
@@ -177,9 +209,9 @@ function tick(t) {
       if (d > 1e-6 && d < HARD_DIST) { nx = p.x + ox / d * HARD_DIST; ny = p.y + oy / d * HARD_DIST; }
     }
 
-    nx = clamp(nx); ny = clamp(ny);
+    nx = inMap(nx); ny = inMap(ny);
     if (nx !== S.me.x || ny !== S.me.y) { S.me.x = nx; S.me.y = ny; S.dirty = true; }
-    if (target && m && Math.hypot(target.x - nx, target.y - ny) < .01) target = null;
+    if (target && m && Math.hypot(target.x - nx, target.y - ny) < .01 * VIEW) target = null;
   }
   if (S.dirty && S.active && t - lastSent > SEND_EVERY) {   // 움직였을 때만 전송
     update(S.myRef, { x: +S.me.x.toFixed(4), y: +S.me.y.toFixed(4), n: S.nick, c: S.col }).catch(() => {});
@@ -207,7 +239,7 @@ export function startGameLoop() {
   let holding = false;
   const aim = e => {
     const r = cv.getBoundingClientRect();
-    target = { x: clamp((e.clientX - r.left) / r.width), y: clamp((e.clientY - r.top) / r.height) };
+    target = { x: clamp(cam.x + (e.clientX - r.left) / r.width * VIEW), y: clamp(cam.y + (e.clientY - r.top) / r.height * VIEW) };   // 화면 → 맵 좌표
   };
   arena.addEventListener('pointerdown', e => { holding = true; arena.setPointerCapture?.(e.pointerId); aim(e); e.preventDefault(); });
   arena.addEventListener('pointermove', e => { if (holding) aim(e); });

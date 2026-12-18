@@ -2,10 +2,10 @@
 // 메시지는 보낸 지 KEEP_MINUTES분이 지나면 자동으로 지워짐
 // (서버가 따로 없어서, 접속해 있는 사람의 브라우저가 오래된 메시지를 대신 지워줌)
 import { db, ref, get, push, update, onChildAdded, onChildRemoved, query, orderByChild,
-         startAt, endAt, limitToFirst, limitToLast, serverTimestamp } from './firebase.js?v=202612181437';
-import { S } from './state.js?v=202612181437';
-import { $, clip } from './util.js?v=202612181437';
-import { sayBubble } from './game.js?v=202612181437';
+         startAt, endAt, limitToFirst, limitToLast, serverTimestamp } from './firebase.js?v=202612181455';
+import { S } from './state.js?v=202612181455';
+import { $, clip } from './util.js?v=202612181455';
+import { sayBubble } from './game.js?v=202612181455';
 
 const KEEP_MINUTES = 15;                   // ← 채팅 보관 시간 (분). 바꾸면 규칙 파일의 900000도 같이 바꿔야 함
 const KEEP = KEEP_MINUTES * 60 * 1000;
