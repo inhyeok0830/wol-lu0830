@@ -1,6 +1,6 @@
 // ===== 여러 파일이 같이 쓰는 값들 =====
 // 캐릭터 색 후보 (접속할 때 하나 랜덤). 어두운 바탕에서 서로 잘 구분되는 색들
-const COLORS = ['#ff7a1a','#7fb8ff','#ffd166','#5fd3c4','#f28fb0','#b89cff','#9be37a','#e8e2d0'];
+const COLORS = ['#ff7a1a','#7fb8ff','#ffd166','#5fd3c4','#f28fb0','#b89cff','#f6f6f6','#e8e2d0'];
 
 export const S = {
   myId: null,          // 로그인한 계정 고유번호 (Firebase uid)

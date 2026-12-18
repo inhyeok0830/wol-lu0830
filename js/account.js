@@ -1,9 +1,9 @@
 // ===== 회원탈퇴 =====
 // 순서: 비밀번호 확인 → 내 캐릭터/닉네임/계정정보 지우기 → 로그인 계정 삭제
-import { auth, db, ref, remove, EmailAuthProvider, reauthenticateWithCredential, deleteUser } from './firebase.js?v=202612181425';
-import { S } from './state.js?v=202612181425';
-import { $ } from './util.js?v=202612181425';
-import { leave } from './session.js?v=202612181425';
+import { auth, db, ref, remove, EmailAuthProvider, reauthenticateWithCredential, deleteUser } from './firebase.js?v=202612181437';
+import { S } from './state.js?v=202612181437';
+import { $ } from './util.js?v=202612181437';
+import { leave } from './session.js?v=202612181437';
 
 const ERR = {
   'auth/invalid-credential': '비밀번호가 틀렸어요.',

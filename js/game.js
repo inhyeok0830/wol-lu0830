@@ -1,9 +1,16 @@
 // ===== 게임 화면: 그리기, 말풍선, 이동 =====
-import { db, ref, update } from './firebase.js?v=202612181425';
-import { S } from './state.js?v=202612181425';
-import { $, clamp, clip } from './util.js?v=202612181425';
+import { db, ref, update } from './firebase.js?v=202612181437';
+import { S } from './state.js?v=202612181437';
+import { $, clamp, clip } from './util.js?v=202612181437';
 
 const cv = $('cv'), ctx = cv.getContext('2d'), arena = $('arena');
+
+// ===== 맵 배경 그림 =====
+// 그림 바꾸기: images/map/ 에 파일을 넣고 아래 경로만 바꾸면 됨 ('' 로 비우면 단색 바닥 + 격자)
+const MAP_BG = 'images/map/grass.webp';
+const bgImg = new Image();
+let bgReady = false;
+if (MAP_BG) { bgImg.onload = () => { bgReady = true; }; bgImg.src = MAP_BG; }
 
 // 색은 css/style.css 맨 위의 변수에서 가져옴 (CSS만 고치면 맵 색도 같이 바뀜)
 const C = {};
@@ -87,10 +94,17 @@ function bubble(x, y, b, now) {
 function draw() {
   const w = cv.clientWidth, h = cv.clientHeight, now = performance.now();
   // 바닥 + 격자
-  ctx.fillStyle = C.floor; ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
-  for (let i = 1; i < 12; i++) { ctx.beginPath(); ctx.moveTo(w * i / 12, 0); ctx.lineTo(w * i / 12, h); ctx.stroke(); }
-  for (let i = 1; i < 9; i++) { ctx.beginPath(); ctx.moveTo(0, h * i / 9); ctx.lineTo(w, h * i / 9); ctx.stroke(); }
+  if (bgReady) {
+    // 배경 그림을 맵에 꽉 차게 (비율 유지, 남는 부분은 잘림)
+    const s = Math.max(w / bgImg.width, h / bgImg.height), iw = bgImg.width * s, ih = bgImg.height * s;
+    ctx.drawImage(bgImg, (w - iw) / 2, (h - ih) / 2, iw, ih);
+  } else {
+    // 그림이 없거나 아직 로딩 중이면 단색 바닥 + 격자
+    ctx.fillStyle = C.floor; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    for (let i = 1; i < 12; i++) { ctx.beginPath(); ctx.moveTo(w * i / 12, 0); ctx.lineTo(w * i / 12, h); ctx.stroke(); }
+    for (let i = 1; i < 9; i++) { ctx.beginPath(); ctx.moveTo(0, h * i / 9); ctx.lineTo(w, h * i / 9); ctx.stroke(); }
+  }
   // 캐릭터
   for (const p of Object.values(S.others)) {
     p.dx += (p.x - p.dx) * .2; p.dy += (p.y - p.dy) * .2;   // 받은 위치로 부드럽게 따라가기

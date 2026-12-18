@@ -1,8 +1,8 @@
 // ===== 로그인 / 회원가입 =====
 import { auth, db, ref, get, set, runTransaction, serverTimestamp,
          onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-         signOut, deleteUser } from './firebase.js?v=202612181425';
-import { $ } from './util.js?v=202612181425';
+         signOut, deleteUser } from './firebase.js?v=202612181437';
+import { $ } from './util.js?v=202612181437';
 
 // Firebase는 이메일 형식만 받아서, 아이디 뒤에 이걸 붙여서 내부적으로만 씀 (메일은 안 감)
 export const ID_DOMAIN = '@players.wol-lu0830-65293.firebaseapp.com';

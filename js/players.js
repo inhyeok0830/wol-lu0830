@@ -1,9 +1,9 @@
 // ===== 다른 플레이어 목록 =====
-import { db, ref, onValue } from './firebase.js?v=202612181425';
-import { S } from './state.js?v=202612181425';
-import { $, clamp, clip, okColor } from './util.js?v=202612181425';
-import { sys } from './chat.js?v=202612181425';
-import { putMe } from './session.js?v=202612181425';
+import { db, ref, onValue } from './firebase.js?v=202612181437';
+import { S } from './state.js?v=202612181437';
+import { $, clamp, clip, okColor } from './util.js?v=202612181437';
+import { sys } from './chat.js?v=202612181437';
+import { putMe } from './session.js?v=202612181437';
 
 let known = null;   // 직전 목록 (누가 들어오고 나갔는지 비교용)
 

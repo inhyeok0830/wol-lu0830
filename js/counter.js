@@ -1,7 +1,7 @@
 // ===== 공용 버튼 (저장 테스트) =====
-import { db, ref, onValue, runTransaction } from './firebase.js?v=202612181425';
-import { S } from './state.js?v=202612181425';
-import { $, clip } from './util.js?v=202612181425';
+import { db, ref, onValue, runTransaction } from './firebase.js?v=202612181437';
+import { S } from './state.js?v=202612181437';
+import { $, clip } from './util.js?v=202612181437';
 
 export function startCounter() {
   onValue(ref(db, 'counter'), s => {
