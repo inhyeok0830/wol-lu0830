@@ -1,7 +1,7 @@
 // ===== 게임 화면: 그리기, 말풍선, 이동 =====
-import { update } from './firebase.js';
-import { S } from './state.js';
-import { $, clamp, clip } from './util.js';
+import { db, ref, update } from './firebase.js?v=202612181425';
+import { S } from './state.js?v=202612181425';
+import { $, clamp, clip } from './util.js?v=202612181425';
 
 const cv = $('cv'), ctx = cv.getContext('2d'), arena = $('arena');
 
@@ -109,6 +109,7 @@ const MIN_DIST = RADIUS * 2;        // 캐릭터끼리 이보다 가까우면 �
 const HARD_DIST = MIN_DIST * .6;    // 밀어도 이 이상은 파고들 수 없음
 const SEND_EVERY = 80;   // 위치 전송 간격 (ms) → 1초에 약 12번
 let keys = {}, target = null, last = performance.now(), lastSent = 0;
+const pushed = {};   // 내가 민 캐릭터의 새 위치 (서버로 보낼 것): id -> { x, y }
 
 function tick(t) {
   const dt = Math.min(.05, (t - last) / 1000); last = t;
@@ -126,13 +127,23 @@ function tick(t) {
 
     // 1) 내가 움직이기: 앞에 캐릭터가 붙어 있으면 미는 중이라 30% 속도
     if (m) {
+      S.lastInput = t;
       const ux = dx / m, uy = dy / m;
-      const pushing = others.some(p => {
+      const ahead = Object.entries(S.others).filter(([, p]) => {
         const ox = p.x - S.me.x, oy = p.y - S.me.y;
         return Math.hypot(ox, oy) < MIN_DIST + .004 && ox * ux + oy * uy > 0;   // 붙어 있고 그쪽으로 가는 중
       });
-      const v = SPEED * (pushing ? PUSH_RATE : 1) * dt;
+      const v = SPEED * (ahead.length ? PUSH_RATE : 1) * dt;
       nx += ux * v; ny += uy * v;
+      // 밀린 상대는 내 화면에서 바로 밀어내고, 서버에도 그 위치를 보냄
+      // (상대 화면이 멈춰 있어도, 예를 들어 다른 탭을 보고 있어도 밀리게)
+      for (const [id, p] of ahead) {
+        let ox = p.x - nx, oy = p.y - ny, d = Math.hypot(ox, oy);
+        if (d >= MIN_DIST) continue;
+        if (d < 1e-6) { ox = ux; oy = uy; d = 1; }
+        p.x = clamp(nx + ox / d * MIN_DIST); p.y = clamp(ny + oy / d * MIN_DIST);
+        pushed[id] = { x: +p.x.toFixed(4), y: +p.y.toFixed(4) };
+      }
     }
 
     // 2) 내가 밀리기: 누가 나랑 겹쳐 있으면 반대쪽으로 30% 속도로 빠져나감
@@ -159,6 +170,9 @@ function tick(t) {
   if (S.dirty && S.active && t - lastSent > SEND_EVERY) {   // 움직였을 때만 전송
     update(S.myRef, { x: +S.me.x.toFixed(4), y: +S.me.y.toFixed(4), n: S.nick, c: S.col }).catch(() => {});
     S.dirty = false; lastSent = t;
+  }
+  if (S.active && t - lastSent > SEND_EVERY / 2) {           // 내가 민 캐릭터 위치 전송
+    for (const id in pushed) { update(ref(db, 'players/' + id), pushed[id]).catch(() => {}); delete pushed[id]; }
   }
   draw();
   requestAnimationFrame(tick);

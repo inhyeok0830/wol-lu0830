@@ -7,7 +7,8 @@ import { getDatabase } from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 // 다른 파일에서 쓰는 Firebase 기능들을 여기서 한 번에 내보냄
 export { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
          signOut, deleteUser, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-export { ref, get, set, update, remove, onValue, onChildAdded, push, query, limitToLast,
+export { ref, get, set, update, remove, onValue, onChildAdded, onChildRemoved, push, query,
+         orderByChild, startAt, endAt, limitToFirst, limitToLast,
          onDisconnect, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 // 인혁님 프로젝트 설정

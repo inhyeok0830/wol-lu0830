@@ -1,15 +1,15 @@
 // ===== 시작점: 각 파일을 순서대로 연결 =====
-import { db, ref, get } from './firebase.js';
-import { S } from './state.js';
-import { $, clip } from './util.js';
-import { setupLogin, logout } from './login.js';
-import { watchSession, takeSession, leave } from './session.js';
-import { startGameLoop } from './game.js';
-import { watchPlayers } from './players.js';
-import { startChat } from './chat.js';
-import { startCounter } from './counter.js';
-import { setupMenu } from './menu.js';
-import { setupInventory, loadInventory } from './inventory.js';
+import { db, ref, get } from './firebase.js?v=202612181425';
+import { S } from './state.js?v=202612181425';
+import { $, clip } from './util.js?v=202612181425';
+import { setupLogin, logout } from './login.js?v=202612181425';
+import { watchSession, takeSession, leave } from './session.js?v=202612181425';
+import { startGameLoop } from './game.js?v=202612181425';
+import { watchPlayers } from './players.js?v=202612181425';
+import { startChat } from './chat.js?v=202612181425';
+import { startCounter } from './counter.js?v=202612181425';
+import { setupMenu } from './menu.js?v=202612181425';
+import { setupInventory, loadInventory } from './inventory.js?v=202612181425';
 
 startGameLoop();   // 로그인 전에도 맵은 그려둠
 setupMenu();       // 우측 상단 아이콘

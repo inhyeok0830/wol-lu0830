@@ -1,6 +1,6 @@
 // ===== 여러 파일이 같이 쓰는 값들 =====
-// 캐릭터 색 후보 (접속할 때 하나 랜덤). 서로 구분되면서 숲속 분위기에 맞춘 색들
-const COLORS = ['#ff8a2b','#b6e34a','#ffd166','#5fd3c4','#f2a07b','#c9a0ff','#8ecae6','#e8d9b0'];
+// 캐릭터 색 후보 (접속할 때 하나 랜덤). 어두운 바탕에서 서로 잘 구분되는 색들
+const COLORS = ['#ff7a1a','#7fb8ff','#ffd166','#5fd3c4','#f28fb0','#b89cff','#9be37a','#e8e2d0'];
 
 export const S = {
   myId: null,          // 로그인한 계정 고유번호 (Firebase uid)
@@ -12,5 +12,6 @@ export const S = {
   others: {},          // 다른 플레이어들: id -> { x, y, n, c, dx, dy }
   dirty: true,         // 내 위치를 서버에 보내야 하는지
   sessionId: Math.random().toString(36).slice(2, 12),   // 이 탭의 고유 번호
-  timeOffset: 0        // 서버 시계와 내 시계 차이
+  timeOffset: 0,       // 서버 시계와 내 시계 차이
+  lastInput: 0         // 마지막으로 직접 움직인 시각 (밀렸을 때 판단용)
 };
