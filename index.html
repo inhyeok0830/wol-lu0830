@@ -177,8 +177,52 @@ function blob(x, y, c, name, mine) {
   ctx.lineWidth = 4; ctx.strokeStyle = '#000a'; ctx.strokeText(label, px, py - r - 8);
   ctx.fillStyle = '#fff'; ctx.fillText(label, px, py - r - 8);
 }
+// ===== 말풍선 =====
+const bubbles = {};          // 플레이어 id -> { text, until }
+function sayBubble(id, text) {
+  const t = clip(text, 60);
+  bubbles[id] = { text: t, until: performance.now() + 4000 + t.length * 80 };
+}
+function wrap(text, maxW) {
+  // 띄어쓰기 단위로 줄바꿈, 한 단어가 너무 길면 글자 단위로 자름
+  const lines = []; let cur = '';
+  for (const word of text.split(' ')) {
+    const tryLine = cur ? cur + ' ' + word : word;
+    if (ctx.measureText(tryLine).width <= maxW) { cur = tryLine; continue; }
+    if (cur) lines.push(cur);
+    cur = '';
+    for (const ch of word) {
+      if (ctx.measureText(cur + ch).width > maxW && cur) { lines.push(cur); cur = ch; } else cur += ch;
+    }
+  }
+  if (cur) lines.push(cur);
+  if (lines.length > 3) { lines.length = 3; lines[2] = lines[2].slice(0, -1) + '…'; }
+  return lines;
+}
+function bubble(x, y, b, now) {
+  const w = cv.clientWidth, h = cv.clientHeight, r = Math.max(14, w*.028);
+  const left = b.until - now; if (left <= 0) return false;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, left / 400);                 // 사라질 때 살짝 흐려짐
+  ctx.font = '500 14px "Noto Sans KR",sans-serif'; ctx.textAlign = 'center';
+  const lines = wrap(b.text, Math.min(170, w * .45)), lh = 18, pad = 8;
+  const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + pad*2;
+  const bh = lines.length * lh + pad*2 - 4;
+  let cx = x*w, top = y*h - r - 28 - bh;                     // 이름표 위
+  cx = Math.min(w - bw/2 - 4, Math.max(bw/2 + 4, cx));       // 화면 밖으로 안 나가게
+  if (top < 4) top = 4;
+  const tx = Math.min(cx + bw/2 - 12, Math.max(cx - bw/2 + 12, x*w));
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0003'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(cx - bw/2, top, bw, bh, 10); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(tx - 6, top + bh - 1); ctx.lineTo(tx, top + bh + 7); ctx.lineTo(tx + 6, top + bh - 1); ctx.fill();
+  ctx.fillStyle = '#1a2a2c';
+  lines.forEach((l, i) => ctx.fillText(l, cx, top + pad + 10 + i*lh));
+  ctx.restore();
+  return true;
+}
+
 function draw() {
-  const w = cv.clientWidth, h = cv.clientHeight;
+  const w = cv.clientWidth, h = cv.clientHeight, now = performance.now();
   ctx.fillStyle = '#06393f'; ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = '#0c4a50'; ctx.lineWidth = 1;
   for (let i = 1; i < 12; i++) { ctx.beginPath(); ctx.moveTo(w*i/12, 0); ctx.lineTo(w*i/12, h); ctx.stroke(); }
@@ -188,6 +232,9 @@ function draw() {
     blob(p.dx, p.dy, p.c, p.n, false);
   }
   blob(me.x, me.y, col, nick, true);
+  // 말풍선은 캐릭터들 위에 그림
+  for (const [id, p] of Object.entries(others)) if (bubbles[id] && !bubble(p.dx, p.dy, bubbles[id], now)) delete bubbles[id];
+  if (bubbles[myId] && !bubble(me.x, me.y, bubbles[myId], now)) delete bubbles[myId];
 }
 
 // 이동
@@ -228,11 +275,19 @@ $('nick').addEventListener('change', () => {
 // 채팅 (최근 30개만 보여줌)
 function sys(t) { const d = document.createElement('div'); d.className = 'sys'; d.textContent = t; $('log').append(d); $('log').scrollTop = 1e9; }
 function line(n, t) { const d = document.createElement('div'), b = document.createElement('b'); b.textContent = clip(n, 10) + ': '; d.append(b, clip(t, 200)); $('log').append(d); $('log').scrollTop = 1e9; }
-onChildAdded(query(ref(db, 'chat'), limitToLast(30)), s => { const v = s.val() || {}; line(v.n, v.t); });
+let timeOffset = 0;
+onValue(ref(db, '.info/serverTimeOffset'), s => { timeOffset = s.val() || 0; });
+onChildAdded(query(ref(db, 'chat'), limitToLast(30)), s => {
+  const v = s.val() || {};
+  line(v.n, v.t);
+  // 방금 보낸 메시지만 말풍선으로 (예전 기록은 채팅창에만)
+  const age = typeof v.ts === 'number' ? Date.now() + timeOffset - v.ts : 0;
+  if (typeof v.id === 'string' && age < 8000) sayBubble(v.id, String(v.t ?? ''));
+});
 $('chatf').addEventListener('submit', e => {
   e.preventDefault();
   const t = $('msg').value.trim(); if (!t) return;
-  push(ref(db, 'chat'), { n: nick, t: clip(t, 200), ts: serverTimestamp() })
+  push(ref(db, 'chat'), { id: myId, n: nick, t: clip(t, 200), ts: serverTimestamp() })
     .then(() => { $('msg').value = ''; })
     .catch(() => sys('보내기 실패 (데이터베이스 규칙을 확인해 주세요)'));
 });
