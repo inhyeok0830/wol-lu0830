@@ -72,7 +72,18 @@
 </div>
 
 <main>
-  <div class="arena" id="arena"><canvas id="cv"></canvas><div class="hint"><span class="mouse">방향키·WASD 또는 클릭해서 이동</span><span class="touch">손가락을 대고 끌면 따라와요</span></div></div>
+  <div class="arena" id="arena"><canvas id="cv"></canvas><div class="hint"><span class="mouse">방향키·WASD 또는 클릭해서 이동</span><span class="touch">손가락을 대고 끌면 따라와요</span></div>
+    <!-- 인벤토리 버튼 (아이콘: images/icons/inventory.svg) -->
+    <button class="hud-btn" id="invBtn" aria-label="인벤토리 (E)" title="인벤토리 (E)" aria-expanded="false">
+      <img src="images/icons/inventory.svg" alt=""><span class="key mouse">E</span>
+    </button>
+    <!-- 인벤토리 창 -->
+    <div class="inv" id="inv" hidden role="dialog" aria-label="인벤토리">
+      <div class="inv-head"><span>인벤토리</span><button class="inv-x" id="invClose" aria-label="닫기">✕</button></div>
+      <div class="inv-grid" id="invGrid"></div>
+      <p class="inv-info" id="invInfo"></p>
+    </div>
+  </div>
   <aside>
     <div class="card c-players"><h2>지금 접속 중</h2><ul id="plist"></ul></div>
     <div class="card c-count">

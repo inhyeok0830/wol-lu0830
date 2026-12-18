@@ -5,10 +5,19 @@ import { $, clamp, clip } from './util.js';
 
 const cv = $('cv'), ctx = cv.getContext('2d'), arena = $('arena');
 
+// 색은 css/style.css 맨 위의 변수에서 가져옴 (CSS만 고치면 맵 색도 같이 바뀜)
+const C = {};
+function readColors() {
+  const st = getComputedStyle(document.documentElement), v = n => st.getPropertyValue(n).trim();
+  Object.assign(C, { floor: v('--floor'), grid: v('--grid'), ink: v('--ink'), bg: v('--bg') });
+}
+readColors();
+
 // 캔버스 크기를 화면에 맞춤 (고해상도 화면 대응)
 function size() {
   const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
   cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+  readColors();
 }
 new ResizeObserver(size).observe(cv);
 
@@ -18,13 +27,13 @@ function blob(x, y, c, name, mine) {
   const w = cv.clientWidth, h = cv.clientHeight, px = x * w, py = y * h, r = Math.max(8, w * RADIUS);
   ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(px, py + r * .9, r * .9, r * .3, 0, 0, 7); ctx.fill();   // 그림자
   ctx.fillStyle = c; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();                                        // 몸
-  if (mine) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); }                                          // 내 캐릭터 테두리
-  ctx.fillStyle = '#102'; ctx.beginPath();                                                                           // 눈
+  if (mine) { ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.stroke(); }                                          // 내 캐릭터 테두리
+  ctx.fillStyle = '#1a1208'; ctx.beginPath();                                                                           // 눈
   ctx.arc(px - r * .35, py - r * .15, r * .14, 0, 7); ctx.arc(px + r * .35, py - r * .15, r * .14, 0, 7); ctx.fill();
   ctx.font = '700 14px "Noto Sans KR",sans-serif'; ctx.textAlign = 'center';                                         // 이름표
   const label = name + (mine ? ' (나)' : '');
   ctx.lineWidth = 4; ctx.strokeStyle = '#000a'; ctx.strokeText(label, px, py - r - 8);
-  ctx.fillStyle = '#fff'; ctx.fillText(label, px, py - r - 8);
+  ctx.fillStyle = C.ink; ctx.fillText(label, px, py - r - 8);
 }
 
 // ---------- 말풍선 ----------
@@ -65,10 +74,10 @@ function bubble(x, y, b, now) {
   cx = Math.min(w - bw / 2 - 4, Math.max(bw / 2 + 4, cx));   // 화면 밖으로 안 나가게
   if (top < 4) top = 4;
   const tx = Math.min(cx + bw / 2 - 12, Math.max(cx - bw / 2 + 12, x * w));   // 꼬리 위치
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0003'; ctx.lineWidth = 1;
+  ctx.fillStyle = C.ink; ctx.strokeStyle = '#0003'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.roundRect(cx - bw / 2, top, bw, bh, 10); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(tx - 6, top + bh - 1); ctx.lineTo(tx, top + bh + 7); ctx.lineTo(tx + 6, top + bh - 1); ctx.fill();
-  ctx.fillStyle = '#1a2a2c';
+  ctx.fillStyle = C.bg;
   lines.forEach((l, i) => ctx.fillText(l, cx, top + pad + 10 + i * lh));
   ctx.restore();
   return true;
@@ -78,8 +87,8 @@ function bubble(x, y, b, now) {
 function draw() {
   const w = cv.clientWidth, h = cv.clientHeight, now = performance.now();
   // 바닥 + 격자
-  ctx.fillStyle = '#06393f'; ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = '#0c4a50'; ctx.lineWidth = 1;
+  ctx.fillStyle = C.floor; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
   for (let i = 1; i < 12; i++) { ctx.beginPath(); ctx.moveTo(w * i / 12, 0); ctx.lineTo(w * i / 12, h); ctx.stroke(); }
   for (let i = 1; i < 9; i++) { ctx.beginPath(); ctx.moveTo(0, h * i / 9); ctx.lineTo(w, h * i / 9); ctx.stroke(); }
   // 캐릭터

@@ -1,5 +1,6 @@
 // ===== 여러 파일이 같이 쓰는 값들 =====
-const COLORS = ['#ffd166','#ef476f','#06d6a0','#118ab2','#f78c6b','#c77dff','#90e0ef','#b5e48c'];
+// 캐릭터 색 후보 (접속할 때 하나 랜덤). 서로 구분되면서 숲속 분위기에 맞춘 색들
+const COLORS = ['#ff8a2b','#b6e34a','#ffd166','#5fd3c4','#f2a07b','#c9a0ff','#8ecae6','#e8d9b0'];
 
 export const S = {
   myId: null,          // 로그인한 계정 고유번호 (Firebase uid)

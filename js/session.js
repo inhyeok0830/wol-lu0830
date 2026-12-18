@@ -32,7 +32,7 @@ export function watchSession() {
   // 연결 상태 표시 + 끊겼다 다시 붙으면 내 캐릭터 다시 올리기
   onValue(ref(db, '.info/connected'), s => {
     const ok = s.val() === true;
-    $('dot').style.background = ok ? '#06d6a0' : '#ef476f';
+    $('dot').className = ok ? 'on' : 'off';
     $('stxt').textContent = ok ? '연결됨' : '연결 중…';
     if (ok && S.active) putMe();
   });
