@@ -5,7 +5,7 @@ import { auth, db, ref, get, set, runTransaction, serverTimestamp,
 import { $ } from './util.js';
 
 // Firebase는 이메일 형식만 받아서, 아이디 뒤에 이걸 붙여서 내부적으로만 씀 (메일은 안 감)
-const ID_DOMAIN = '@players.wol-lu0830-65293.firebaseapp.com';
+export const ID_DOMAIN = '@players.wol-lu0830-65293.firebaseapp.com';
 
 const ERR = {
   'auth/invalid-credential': '아이디나 비밀번호가 틀렸어요.',

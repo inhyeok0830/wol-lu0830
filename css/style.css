@@ -56,6 +56,19 @@ aside{display:flex;flex-direction:column;gap:16px}
 .icon-btn{width:44px;height:44px;padding:0;display:grid;place-items:center;background:#0b2023;border-radius:12px}
 .icon-btn:hover{background:#1d4a50}
 .icon-btn img{width:24px;height:24px;object-fit:contain;display:block}
+/* 옵션 메뉴 */
+.menu{position:absolute;top:calc(100% + 8px);right:0;min-width:180px;background:var(--panel);border:2px solid #2d5a60;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:4px;box-shadow:0 8px 24px #0008}
+.menu[hidden]{display:none}
+.menu-note{margin:6px 8px;font-size:14px;color:var(--mute)}
+.menu-item{background:transparent;color:var(--ink);text-align:left;font-weight:500}
+.menu-item:hover{background:#0b2023}
+.menu-item.danger{color:#ff8fa3}
+/* 회원탈퇴 창 */
+#wdForm{display:flex;flex-direction:column;gap:10px}
+#wdErr{min-height:1.5em;color:#ff8fa3;font-size:14px;margin:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#wdCancel{background:#0b2023;color:var(--ink)}
+.danger-btn{background:var(--hot);color:#fff}
 /* ===== 휴대폰 ===== */
 @media(max-width:820px){
   header{padding:10px 12px 6px;gap:8px}

@@ -19,7 +19,12 @@
   <!-- 우측 상단 아이콘: 그림은 images/icons/ 안의 파일만 바꾸면 교체돼요 -->
   <div class="icons">
     <button class="icon-btn" id="btnLang" aria-label="언어" title="언어"><img src="images/icons/language.svg" alt=""></button>
-    <button class="icon-btn" id="btnOption" aria-label="옵션" title="옵션"><img src="images/icons/option.svg" alt=""></button>
+    <button class="icon-btn" id="btnOption" aria-label="옵션" title="옵션" aria-expanded="false"><img src="images/icons/option.svg" alt=""></button>
+    <!-- 옵션 메뉴 -->
+    <div class="menu" id="optMenu" hidden>
+      <p class="menu-note" id="optNote">로그인하면 계정 메뉴가 나와요.</p>
+      <button class="menu-item danger" id="btnWithdraw" hidden>회원탈퇴</button>
+    </div>
   </div>
 </header>
 
@@ -47,6 +52,22 @@
     <p class="big">다른 곳에서 접속했어요</p>
     <p>같은 계정으로 다른 탭이나 기기에서 들어와서 여기는 연결을 끊었어요.</p>
     <button class="go" id="dupBtn">여기서 다시 접속하기</button>
+  </div>
+</div>
+
+<!-- 회원탈퇴 확인 -->
+<div class="cover" id="withdraw" hidden>
+  <div class="box">
+    <p class="big">회원탈퇴</p>
+    <p>계정과 닉네임이 삭제되고 되돌릴 수 없어요. 확인을 위해 비밀번호를 입력해 주세요.</p>
+    <form id="wdForm" novalidate>
+      <input id="wdPw" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호">
+      <p id="wdErr" role="alert"></p>
+      <div class="row2">
+        <button type="button" id="wdCancel">취소</button>
+        <button class="danger-btn" id="wdOk">탈퇴하기</button>
+      </div>
+    </form>
   </div>
 </div>
 

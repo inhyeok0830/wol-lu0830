@@ -13,8 +13,9 @@ function size() {
 new ResizeObserver(size).observe(cv);
 
 // ---------- 캐릭터 ----------
+const RADIUS = .032;     // 캐릭터 반지름 (맵 크기 대비). 그리기와 충돌에 같이 씀
 function blob(x, y, c, name, mine) {
-  const w = cv.clientWidth, h = cv.clientHeight, px = x * w, py = y * h, r = Math.max(14, w * .028);
+  const w = cv.clientWidth, h = cv.clientHeight, px = x * w, py = y * h, r = Math.max(8, w * RADIUS);
   ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(px, py + r * .9, r * .9, r * .3, 0, 0, 7); ctx.fill();   // 그림자
   ctx.fillStyle = c; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();                                        // 몸
   if (mine) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); }                                          // 내 캐릭터 테두리
@@ -52,7 +53,7 @@ function wrap(text, maxW) {
 }
 
 function bubble(x, y, b, now) {
-  const w = cv.clientWidth, h = cv.clientHeight, r = Math.max(14, w * .028);
+  const w = cv.clientWidth, h = cv.clientHeight, r = Math.max(8, w * RADIUS);
   const left = b.until - now; if (left <= 0) return false;   // 시간 끝나면 false
   ctx.save();
   ctx.globalAlpha = Math.min(1, left / 400);                 // 사라질 때 살짝 흐려짐
@@ -94,6 +95,9 @@ function draw() {
 
 // ---------- 이동 ----------
 const SPEED = .35;       // 1초에 맵의 35%만큼 이동
+const PUSH_RATE = .3;    // 밀거나 밀릴 때 속도 = 평소의 30%
+const MIN_DIST = RADIUS * 2;        // 캐릭터끼리 이보다 가까우면 겹친 것
+const HARD_DIST = MIN_DIST * .6;    // 밀어도 이 이상은 파고들 수 없음
 const SEND_EVERY = 80;   // 위치 전송 간격 (ms) → 1초에 약 12번
 let keys = {}, target = null, last = performance.now(), lastSent = 0;
 
@@ -107,10 +111,41 @@ function tick(t) {
     if (Math.hypot(dx, dy) < .01) { target = null; dx = dy = 0; }
   }
   const m = Math.hypot(dx, dy);
-  if (m && S.active) {
-    S.me.x = clamp(S.me.x + dx / m * SPEED * dt);
-    S.me.y = clamp(S.me.y + dy / m * SPEED * dt);
-    S.dirty = true;
+  if (S.active) {
+    const others = Object.values(S.others);
+    let nx = S.me.x, ny = S.me.y;
+
+    // 1) 내가 움직이기: 앞에 캐릭터가 붙어 있으면 미는 중이라 30% 속도
+    if (m) {
+      const ux = dx / m, uy = dy / m;
+      const pushing = others.some(p => {
+        const ox = p.x - S.me.x, oy = p.y - S.me.y;
+        return Math.hypot(ox, oy) < MIN_DIST + .004 && ox * ux + oy * uy > 0;   // 붙어 있고 그쪽으로 가는 중
+      });
+      const v = SPEED * (pushing ? PUSH_RATE : 1) * dt;
+      nx += ux * v; ny += uy * v;
+    }
+
+    // 2) 내가 밀리기: 누가 나랑 겹쳐 있으면 반대쪽으로 30% 속도로 빠져나감
+    //    (내가 그쪽으로 밀고 있는 상대는 제외: 밀리는 건 상대 화면에서 처리됨)
+    for (const p of others) {
+      let ox = nx - p.x, oy = ny - p.y, d = Math.hypot(ox, oy);
+      if (d >= MIN_DIST) continue;
+      if (m && (p.x - S.me.x) * dx + (p.y - S.me.y) * dy > 0) continue;
+      if (d < 1e-6) { const a = Math.random() * 7; ox = Math.cos(a); oy = Math.sin(a); d = 1; }   // 완전히 같은 자리면 아무 방향으로
+      const step = Math.min(MIN_DIST - Math.hypot(nx - p.x, ny - p.y), SPEED * PUSH_RATE * dt);
+      nx += ox / d * step; ny += oy / d * step;
+    }
+
+    // 3) 너무 깊게 파고들지 않게 (상대 화면이 멈춰 있어도 완전히 겹치진 않음)
+    for (const p of others) {
+      const ox = nx - p.x, oy = ny - p.y, d = Math.hypot(ox, oy);
+      if (d > 1e-6 && d < HARD_DIST) { nx = p.x + ox / d * HARD_DIST; ny = p.y + oy / d * HARD_DIST; }
+    }
+
+    nx = clamp(nx); ny = clamp(ny);
+    if (nx !== S.me.x || ny !== S.me.y) { S.me.x = nx; S.me.y = ny; S.dirty = true; }
+    if (target && m && Math.hypot(target.x - nx, target.y - ny) < .01) target = null;
   }
   if (S.dirty && S.active && t - lastSent > SEND_EVERY) {   // 움직였을 때만 전송
     update(S.myRef, { x: +S.me.x.toFixed(4), y: +S.me.y.toFixed(4), n: S.nick, c: S.col }).catch(() => {});
