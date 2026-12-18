@@ -1,0 +1,145 @@
+// ===== 게임 화면: 그리기, 말풍선, 이동 =====
+import { update } from './firebase.js';
+import { S } from './state.js';
+import { $, clamp, clip } from './util.js';
+
+const cv = $('cv'), ctx = cv.getContext('2d'), arena = $('arena');
+
+// 캔버스 크기를 화면에 맞춤 (고해상도 화면 대응)
+function size() {
+  const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
+  cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+}
+new ResizeObserver(size).observe(cv);
+
+// ---------- 캐릭터 ----------
+function blob(x, y, c, name, mine) {
+  const w = cv.clientWidth, h = cv.clientHeight, px = x * w, py = y * h, r = Math.max(14, w * .028);
+  ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(px, py + r * .9, r * .9, r * .3, 0, 0, 7); ctx.fill();   // 그림자
+  ctx.fillStyle = c; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();                                        // 몸
+  if (mine) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); }                                          // 내 캐릭터 테두리
+  ctx.fillStyle = '#102'; ctx.beginPath();                                                                           // 눈
+  ctx.arc(px - r * .35, py - r * .15, r * .14, 0, 7); ctx.arc(px + r * .35, py - r * .15, r * .14, 0, 7); ctx.fill();
+  ctx.font = '700 14px "Noto Sans KR",sans-serif'; ctx.textAlign = 'center';                                         // 이름표
+  const label = name + (mine ? ' (나)' : '');
+  ctx.lineWidth = 4; ctx.strokeStyle = '#000a'; ctx.strokeText(label, px, py - r - 8);
+  ctx.fillStyle = '#fff'; ctx.fillText(label, px, py - r - 8);
+}
+
+// ---------- 말풍선 ----------
+const bubbles = {};   // 플레이어 id -> { text, until }
+
+export function sayBubble(id, text) {
+  const t = clip(text, 60);
+  bubbles[id] = { text: t, until: performance.now() + 4000 + t.length * 80 };   // 긴 글은 더 오래
+}
+
+// 띄어쓰기 단위로 줄바꿈, 한 단어가 너무 길면 글자 단위로 자름 (최대 3줄)
+function wrap(text, maxW) {
+  const lines = []; let cur = '';
+  for (const word of text.split(' ')) {
+    const tryLine = cur ? cur + ' ' + word : word;
+    if (ctx.measureText(tryLine).width <= maxW) { cur = tryLine; continue; }
+    if (cur) lines.push(cur);
+    cur = '';
+    for (const ch of word) {
+      if (ctx.measureText(cur + ch).width > maxW && cur) { lines.push(cur); cur = ch; } else cur += ch;
+    }
+  }
+  if (cur) lines.push(cur);
+  if (lines.length > 3) { lines.length = 3; lines[2] = lines[2].slice(0, -1) + '…'; }
+  return lines;
+}
+
+function bubble(x, y, b, now) {
+  const w = cv.clientWidth, h = cv.clientHeight, r = Math.max(14, w * .028);
+  const left = b.until - now; if (left <= 0) return false;   // 시간 끝나면 false
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, left / 400);                 // 사라질 때 살짝 흐려짐
+  ctx.font = '500 14px "Noto Sans KR",sans-serif'; ctx.textAlign = 'center';
+  const lines = wrap(b.text, Math.min(170, w * .45)), lh = 18, pad = 8;
+  const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + pad * 2;
+  const bh = lines.length * lh + pad * 2 - 4;
+  let cx = x * w, top = y * h - r - 28 - bh;                 // 이름표 위
+  cx = Math.min(w - bw / 2 - 4, Math.max(bw / 2 + 4, cx));   // 화면 밖으로 안 나가게
+  if (top < 4) top = 4;
+  const tx = Math.min(cx + bw / 2 - 12, Math.max(cx - bw / 2 + 12, x * w));   // 꼬리 위치
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0003'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(cx - bw / 2, top, bw, bh, 10); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(tx - 6, top + bh - 1); ctx.lineTo(tx, top + bh + 7); ctx.lineTo(tx + 6, top + bh - 1); ctx.fill();
+  ctx.fillStyle = '#1a2a2c';
+  lines.forEach((l, i) => ctx.fillText(l, cx, top + pad + 10 + i * lh));
+  ctx.restore();
+  return true;
+}
+
+// ---------- 한 프레임 그리기 ----------
+function draw() {
+  const w = cv.clientWidth, h = cv.clientHeight, now = performance.now();
+  // 바닥 + 격자
+  ctx.fillStyle = '#06393f'; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#0c4a50'; ctx.lineWidth = 1;
+  for (let i = 1; i < 12; i++) { ctx.beginPath(); ctx.moveTo(w * i / 12, 0); ctx.lineTo(w * i / 12, h); ctx.stroke(); }
+  for (let i = 1; i < 9; i++) { ctx.beginPath(); ctx.moveTo(0, h * i / 9); ctx.lineTo(w, h * i / 9); ctx.stroke(); }
+  // 캐릭터
+  for (const p of Object.values(S.others)) {
+    p.dx += (p.x - p.dx) * .2; p.dy += (p.y - p.dy) * .2;   // 받은 위치로 부드럽게 따라가기
+    blob(p.dx, p.dy, p.c, p.n, false);
+  }
+  if (S.active) blob(S.me.x, S.me.y, S.col, S.nick, true);
+  // 말풍선은 캐릭터들 위에
+  for (const [id, p] of Object.entries(S.others)) if (bubbles[id] && !bubble(p.dx, p.dy, bubbles[id], now)) delete bubbles[id];
+  if (bubbles[S.myId] && !bubble(S.me.x, S.me.y, bubbles[S.myId], now)) delete bubbles[S.myId];
+}
+
+// ---------- 이동 ----------
+const SPEED = .35;       // 1초에 맵의 35%만큼 이동
+const SEND_EVERY = 80;   // 위치 전송 간격 (ms) → 1초에 약 12번
+let keys = {}, target = null, last = performance.now(), lastSent = 0;
+
+function tick(t) {
+  const dt = Math.min(.05, (t - last) / 1000); last = t;
+  let dx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
+  let dy = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+  if (dx || dy) target = null;                      // 키보드를 쓰면 클릭 목적지는 취소
+  if (target) {
+    dx = target.x - S.me.x; dy = target.y - S.me.y;
+    if (Math.hypot(dx, dy) < .01) { target = null; dx = dy = 0; }
+  }
+  const m = Math.hypot(dx, dy);
+  if (m && S.active) {
+    S.me.x = clamp(S.me.x + dx / m * SPEED * dt);
+    S.me.y = clamp(S.me.y + dy / m * SPEED * dt);
+    S.dirty = true;
+  }
+  if (S.dirty && S.active && t - lastSent > SEND_EVERY) {   // 움직였을 때만 전송
+    update(S.myRef, { x: +S.me.x.toFixed(4), y: +S.me.y.toFixed(4), n: S.nick, c: S.col }).catch(() => {});
+    S.dirty = false; lastSent = t;
+  }
+  draw();
+  requestAnimationFrame(tick);
+}
+
+export function startGameLoop() {
+  // 키보드
+  const keyName = e => e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;   // 채팅 칠 때는 이동 안 함
+    const k = keyName(e);
+    if (/^(Arrow|[wasd]$)/.test(k)) { keys[k] = 1; e.preventDefault(); }
+  });
+  addEventListener('keyup', e => { keys[keyName(e)] = 0; });
+  addEventListener('blur', () => { keys = {}; });
+
+  // 마우스/터치: 누르고 있는 동안 손가락을 따라감
+  let holding = false;
+  const aim = e => {
+    const r = cv.getBoundingClientRect();
+    target = { x: clamp((e.clientX - r.left) / r.width), y: clamp((e.clientY - r.top) / r.height) };
+  };
+  arena.addEventListener('pointerdown', e => { holding = true; arena.setPointerCapture?.(e.pointerId); aim(e); e.preventDefault(); });
+  arena.addEventListener('pointermove', e => { if (holding) aim(e); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) arena.addEventListener(ev, () => { holding = false; });
+
+  requestAnimationFrame(tick);
+}
